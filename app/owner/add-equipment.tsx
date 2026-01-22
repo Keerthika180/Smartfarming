@@ -1,3 +1,6 @@
+
+
+import axios from "axios";
 import {
   View,
   Text,
@@ -7,34 +10,66 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
+  Dimensions,
 } from "react-native";
-import { useState } from "react";
-import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEquipments } from "../../src/context/EquipmentContext";
+import * as ImagePicker from "expo-image-picker";
+
+const { width } = Dimensions.get("window");
 
 export default function AddEquipment() {
   const router = useRouter();
-  const { addEquipment } = useEquipments();
+  const params = useLocalSearchParams<{ category?: string }>();
+  const category = params.category ?? "General";
 
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [image, setImage] = useState<string | null>(null);
 
-  const handleAdd = () => {
-    if (!name || !price) {
-      alert("Please fill all details");
+  /* Ask permission once */
+  useEffect(() => {
+    ImagePicker.requestMediaLibraryPermissionsAsync();
+  }, []);
+
+  /* Pick Image */
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
+    }
+  };
+
+  /* Save Equipment (BACKEND CONNECTED) */
+  const handleAdd = async () => {
+    if (!name || !price || !image) {
+      alert("Please fill all details and add image");
       return;
     }
 
-    addEquipment({
-      id: Date.now().toString(),
-      name,
-      price: `₹${price}/day`,
-      status: "Available",
-    });
+    try {
+      await axios.post("http://10.152.103.78:5000/api/equipments/add", {
+        name,
+        price: `₹${price}/day`,
+        category,
+        image,
+        status: "Available",
+        ownerId: "owner123",
+      });
 
-    router.back();
+      alert("Equipment added successfully");
+      router.back();
+    } catch (error) {
+      console.log(error);
+      alert("Failed to add equipment");
+    }
   };
 
   return (
@@ -43,24 +78,53 @@ export default function AddEquipment() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-          
-          {/* Back Button & Header */}
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Back Button */}
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#1B5E20" />
+            <MaterialCommunityIcons
+              name="arrow-left"
+              size={24}
+              color="#1B5E20"
+            />
           </TouchableOpacity>
 
+          {/* Header */}
           <View style={styles.headerSection}>
             <Text style={styles.headerTitle}>Add Equipment</Text>
-            <Text style={styles.subTitle}>List your machine and start earning</Text>
+            <Text style={styles.subTitle}>Category: {category}</Text>
           </View>
 
           {/* Form Card */}
           <View style={styles.card}>
+            {/* Image Picker */}
+            <TouchableOpacity style={styles.imagePicker} onPress={pickImage}>
+              {image ? (
+                <Image source={{ uri: image }} style={styles.imagePreview} />
+              ) : (
+                <>
+                  <MaterialCommunityIcons
+                    name="camera-plus"
+                    size={30}
+                    color="#2E7D32"
+                  />
+                  <Text style={styles.imageText}>Add Equipment Image</Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            {/* Equipment Name */}
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Equipment Name</Text>
               <View style={styles.inputWrapper}>
-                <MaterialCommunityIcons name="tractor" size={20} color="#2E7D32" style={styles.inputIcon} />
+                <MaterialCommunityIcons
+                  name="tractor"
+                  size={20}
+                  color="#2E7D32"
+                  style={styles.inputIcon}
+                />
                 <TextInput
                   placeholder="Eg: Tractor"
                   placeholderTextColor="#999"
@@ -71,6 +135,7 @@ export default function AddEquipment() {
               </View>
             </View>
 
+            {/* Price */}
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Rental Price (Per Day)</Text>
               <View style={styles.inputWrapper}>
@@ -86,16 +151,32 @@ export default function AddEquipment() {
               </View>
             </View>
 
-            {/* Hint Box */}
+            {/* Hint */}
             <View style={styles.hintBox}>
-              <MaterialCommunityIcons name="information-outline" size={16} color="#666" />
+              <MaterialCommunityIcons
+                name="information-outline"
+                size={16}
+                color="#666"
+              />
               <Text style={styles.hintText}>
                 Make sure the price is competitive for your area.
               </Text>
             </View>
 
-            <TouchableOpacity style={styles.mainButton} onPress={handleAdd} activeOpacity={0.8}>
-              <LinearGradientButton text="List Equipment Now" />
+            {/* Submit */}
+            <TouchableOpacity
+              style={styles.mainButton}
+              onPress={handleAdd}
+              activeOpacity={0.85}
+            >
+              <View style={styles.gradientBtn}>
+                <Text style={styles.buttonText}>List Equipment Now</Text>
+                <MaterialCommunityIcons
+                  name="check-circle"
+                  size={20}
+                  color="#FFF"
+                />
+              </View>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -104,24 +185,12 @@ export default function AddEquipment() {
   );
 }
 
-// Simple Helper for Button Look
-function LinearGradientButton({ text }: { text: string }) {
-  return (
-    <View style={styles.gradientBtn}>
-      <Text style={styles.buttonText}>{text}</Text>
-      <MaterialCommunityIcons name="check-circle" size={20} color="#FFF" />
-    </View>
-  );
-}
+/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F9FBF9",
-  },
-  container: {
-    padding: 24,
-  },
+  safeArea: { flex: 1, backgroundColor: "#F9FBF9" },
+  container: { padding: width * 0.06 },
+
   backBtn: {
     width: 45,
     height: 45,
@@ -132,20 +201,20 @@ const styles = StyleSheet.create({
     elevation: 2,
     marginBottom: 20,
   },
-  headerSection: {
-    marginBottom: 30,
-  },
+
+  headerSection: { marginBottom: 30 },
   headerTitle: {
-    fontSize: 28,
+    fontSize: width * 0.07,
     fontWeight: "900",
     color: "#1B5E20",
   },
   subTitle: {
-    fontSize: 15,
+    fontSize: width * 0.038,
     color: "#666",
     marginTop: 4,
     fontWeight: "500",
   },
+
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 28,
@@ -155,9 +224,29 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 15,
   },
-  inputGroup: {
-    marginBottom: 20,
+
+  imagePicker: {
+    height: 160,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E0EADD",
+    backgroundColor: "#F5F7F5",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 25,
   },
+  imagePreview: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 20,
+  },
+  imageText: {
+    marginTop: 8,
+    color: "#2E7D32",
+    fontWeight: "600",
+  },
+
+  inputGroup: { marginBottom: 20 },
   label: {
     fontSize: 14,
     fontWeight: "700",
@@ -174,9 +263,7 @@ const styles = StyleSheet.create({
     borderColor: "#E0EADD",
     paddingHorizontal: 15,
   },
-  inputIcon: {
-    marginRight: 10,
-  },
+  inputIcon: { marginRight: 10 },
   currencyPrefix: {
     fontSize: 16,
     fontWeight: "800",
@@ -190,6 +277,7 @@ const styles = StyleSheet.create({
     color: "#333",
     fontWeight: "600",
   },
+
   hintBox: {
     flexDirection: "row",
     backgroundColor: "#F1F1F1",
@@ -204,9 +292,8 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     flex: 1,
   },
-  mainButton: {
-    marginTop: 30,
-  },
+
+  mainButton: { marginTop: 30 },
   gradientBtn: {
     backgroundColor: "#2E7D32",
     flexDirection: "row",

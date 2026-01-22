@@ -1,11 +1,15 @@
-const mongoose = require("mongoose");
 
-const EquipmentSchema = new mongoose.Schema({
+
+import mongoose from "mongoose";
+
+const equipmentSchema = new mongoose.Schema({
   name: String,
   category: String,
   price: String,
-  location: String,
-  owner: String, // phone number
+  image: String,
+  status: { type: String, default: "Available" },
+  ownerId: String,
+  createdAt: { type: Date, default: Date.now },
 });
 
-module.exports = mongoose.model("Equipment", EquipmentSchema);
+export default mongoose.model("Equipment", equipmentSchema);

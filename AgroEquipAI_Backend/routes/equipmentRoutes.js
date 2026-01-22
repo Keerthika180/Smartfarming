@@ -1,27 +1,46 @@
-const express = require("express");
-const router = express.Router();
-const Equipment = require("../models/Equipment");
 
-// ADD EQUIPMENT
+
+import express from "express";
+import Equipment from "../models/Equipment.js";
+
+const router = express.Router();
+
+/* ADD EQUIPMENT */
 router.post("/add", async (req, res) => {
   try {
-    console.log("ADD EQUIPMENT HIT", req.body);
+    console.log("ADD EQUIPMENT HIT:", req.body);
 
     const equipment = new Equipment({
       name: req.body.name,
       category: req.body.category,
       price: req.body.price,
-      location: req.body.location,
-      owner: req.body.owner,
+      image: req.body.image,
+      status: req.body.status || "Available",
+      ownerId: req.body.ownerId,
     });
 
     await equipment.save();
 
-    res.json({ success: true });
+    res.status(201).json({
+      success: true,
+      message: "Equipment added successfully",
+      equipment,
+    });
   } catch (error) {
-    console.log("ADD EQUIPMENT ERROR:", error);
+    console.error("ADD EQUIPMENT ERROR:", error);
     res.status(500).json({ success: false });
   }
 });
 
-module.exports = router;
+/* GET ALL EQUIPMENTS (FARMER) */
+router.get("/", async (req, res) => {
+  try {
+    const equipments = await Equipment.find({ status: "Available" });
+    res.json(equipments);
+  } catch (error) {
+    console.error("FETCH EQUIPMENTS ERROR:", error);
+    res.status(500).json({ message: "Failed to fetch equipments" });
+  }
+});
+
+export default router;

@@ -5,6 +5,8 @@ export type Equipment = {
   name: string;
   price: string;
   status: string;
+  category: string; 
+  image: string;  
 };
 
 type EquipmentContextType = {
