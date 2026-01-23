@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
 
-  const BASE_URL = "http://192.168.168.90:5000";
+  const BASE_URL = "http://192.168.161.90:5000";
 
   /* ===== SEND OTP ===== */
   const sendOtp = async (): Promise<void> => {
